@@ -1,0 +1,708 @@
+<!-- Copyright (c) Hyeonji-Cho. All rights reserved. Any unauthorized modification, redistribution, or copying, for commercial or non-commercial purposes, is strictly prohibited. -->
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>KSMS 악어 룰렛 게임</title>
+    <style>
+        body {
+            margin: 0;
+            padding: 0;
+            overflow: hidden;
+            background-color: #030B1E;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            touch-action: none;
+            transition: background-color 0.2s;
+            -webkit-user-select: none;
+            -moz-user-select: none;
+            -ms-user-select: none;
+            user-select: none;
+        }
+
+        #top-bar {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 60px;
+            background-color: #2b0404;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 0 20px;
+            box-sizing: border-box;
+            z-index: 15;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.6);
+            padding-top: env(safe-area-inset-top);
+            height: calc(60px + env(safe-area-inset-top));
+        }
+        #title {
+            color: #ffffff;
+            font-size: 20px;
+            font-weight: 800;
+            letter-spacing: 1px;
+            text-shadow: 0 2px 4px rgba(0, 0, 0, 0.7);
+        }
+        #fullscreen-btn {
+            background: none;
+            border: none;
+            color: white;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 8px;
+            transition: transform 0.1s;
+        }
+        #fullscreen-btn:hover {
+            transform: scale(1.1);
+        }
+        .icon-fs {
+            width: 28px;
+            height: 28px;
+        }
+        
+        #game-over-screen {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(180, 0, 0, 0.6);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.2s ease-in-out;
+            z-index: 20;
+        }
+        #game-over-screen.active {
+            opacity: 1;
+            pointer-events: auto;
+        }
+        #game-over-text {
+            color: white;
+            font-size: 48px;
+            font-weight: 900;
+            text-shadow: 3px 6px 12px rgba(0,0,0,0.9);
+            margin-bottom: 30px;
+            transform: scale(0.5);
+            transition: transform 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+        #game-over-screen.active #game-over-text {
+            transform: scale(1);
+        }
+        
+        button#restart-btn-overlay {
+            background-color: #FFEB3B;
+            color: #111111;
+            border: none;
+            padding: 16px 40px;
+            font-size: 20px;
+            font-weight: 900;
+            border-radius: 40px;
+            cursor: pointer;
+            box-shadow: 0 6px 16px rgba(0, 0, 0, 0.6);
+            transition: transform 0.1s, background-color 0.2s;
+        }
+        button#restart-btn-overlay:hover {
+            background-color: #FDD835;
+            transform: scale(1.06);
+        }
+        button#restart-btn-overlay:active {
+            transform: scale(0.94);
+        }
+
+        @keyframes full-screen-shake {
+            0% { transform: translate(1px, 1px) rotate(0deg); }
+            10% { transform: translate(-2px, -3px) rotate(-1deg); }
+            20% { transform: translate(-4px, 0px) rotate(1deg); }
+            30% { transform: translate(0px, 3px) rotate(0deg); }
+            40% { transform: translate(2px, -1px) rotate(1deg); }
+            50% { transform: translate(-2px, 3px) rotate(-1deg); }
+            60% { transform: translate(-4px, 1px) rotate(0deg); }
+            70% { transform: translate(3px, 2px) rotate(-1deg); }
+            80% { transform: translate(-2px, -2px) rotate(1deg); }
+            90% { transform: translate(3px, 3px) rotate(0deg); }
+            100% { transform: translate(1px, -3px) rotate(-1deg); }
+        }
+        .shake-active {
+            animation: full-screen-shake 0.3s cubic-bezier(.36,.07,.19,.97) both;
+            animation-iteration-count: 1;
+        }
+    </style>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+</head>
+<body>
+    <div id="top-bar">
+        <div id="title">KSMS 악어 룰렛 게임</div>
+        <button id="fullscreen-btn" aria-label="전체화면">
+            <svg id="fs-icon-enter" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" class="icon-fs">
+                <path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"/>
+            </svg>
+            <svg id="fs-icon-exit" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" class="icon-fs" style="display:none;">
+                <path d="M4 14h6v6m10-6h-6v6M4 10h6V4m10 6h-6V4"/>
+            </svg>
+        </button>
+    </div>
+
+    <div id="game-over-screen">
+        <div id="game-over-text">꽝! 물렸습니다!</div>
+        <button id="restart-btn-overlay">다시 하기</button>
+    </div>
+
+    <script>
+        (function() {
+            var _0x4a2f = [
+                '\x63\x6f\x6e\x74\x65\x78\x74\x6d\x65\x6e\x75',
+                '\x73\x65\x6c\x65\x63\x74\x73\x74\x61\x72\x74',
+                '\x6b\x65\x79\x64\x6f\x77\x6e',
+                '\x63\x6c\x69\x63\x6b',
+                '\x73\x6e\x61\x70',
+                '\x72\x65\x73\x74\x61\x72\x74\x2d\x62\x74\x6e\x2d\x6f\x76\x65\x72\x6c\x61\x79',
+                '\x66\x75\x6c\x6c\x73\x63\x72\x65\x65\x6e\x2d\x62\x74\x6e',
+                '\x66\x75\x6c\x6c\x73\x63\x72\x65\x65\x6e\x63\x68\x61\x6e\x67\x65',
+                '\x72\x65\x73\x69\x7a\x65',
+                '\x70\x6f\x69\x6e\x74\x65\x72\x64\x6f\x77\x6e',
+                '\x70\x6f\x69\x6e\x74\x65\x72\x75\x70',
+                '\x67\x61\x6d\x65\x2d\x6f\x76\x65\x72\x2d\x73\x63\x72\x65\x65\x6e',
+                '\x61\x63\x74\x69\x76\x65',
+                '\x66\x73\x2d\x69\x63\x6f\x6e\x2d\x65\x6e\x74\x65\x72',
+                '\x66\x73\x2d\x69\x63\x6f\x6e\x2d\x65\x78\x69\x74',
+                '\x6e\x6f\x6e\x65',
+                '\x62\x6c\x6f\x63\x6b',
+                '\x73\x68\x61\x6b\x65\x2d\x61\x63\x74\x69\x76\x65',
+                '\x70\x72\x65\x76\x65\x6e\x74\x44\x65\x66\x61\x75\x6c\x74',
+                '\x61\x64\x64\x45\x76\x65\x6e\x74\x4c\x69\x73\x74\x65\x6e\x65\x72',
+                '\x67\x65\x74\x45\x6c\x65\x6d\x65\x6e\x74\x42\x79\x49\x64',
+                '\x73\x75\x73\x70\x65\x6e\x64\x65\x64',
+                '\x73\x69\x6e\x65',
+                '\x74\x72\x69\x61\x6e\x67\x6c\x65',
+                '\x73\x61\x77\x74\x6f\x6f\x74\x68'
+            ];
+
+            function _0x1c8b(_0x321a) {
+                return _0x4a2f[_0x321a];
+            }
+
+            window[_0x1c8b(19)](_0x1c8b(0), function(_0x2a1e) { _0x2a1e[_0x1c8b(18)](); });
+            window[_0x1c8b(19)](_0x1c8b(1), function(_0x2a1e) { _0x2a1e[_0x1c8b(18)](); });
+            window[_0x1c8b(19)](_0x1c8b(2), function(_0x2a1e) {
+                if (_0x2a1e.keyCode === 123 ||
+                    ((_0x2a1e.ctrlKey || _0x2a1e.metaKey) && _0x2a1e.shiftKey && (_0x2a1e.keyCode === 73 || _0x2a1e.keyCode === 74 || _0x2a1e.keyCode === 67)) ||
+                    ((_0x2a1e.ctrlKey || _0x2a1e.metaKey) && (_0x2a1e.keyCode === 85 || _0x2a1e.keyCode === 83))) {
+                    _0x2a1e[_0x1c8b(18)]();
+                    return false;
+                }
+            });
+
+            var _0x5b1a = 12;
+            var _0x3e9f = -1;
+            var _0x1a8c = false;
+            var _0x2f4b = [];
+            var _0x1d2e = -0.637;
+            var _0x5c3d = 0.05;
+            var _0x4b7e = _0x1d2e;
+            var _0x2e8f = _0x1d2e;
+
+            var _0x3f1a = new THREE.Raycaster();
+            var _0x2b3c = new THREE.Vector2();
+            var _0x4d5e = { x: 0, y: 0 };
+            var _0x1e2f = false;
+
+            var _0x5a1b, _0x3c2d, _0x1f4e, _0x2d3e;
+            var _0x4e1a, _0x5f2b, _0x3a1c, _0x2c4d;
+            var _0x1b3f;
+
+            function _0x3a4b() {
+                if (!_0x1b3f) {
+                    var _0x2f1e = window.AudioContext || window.webkitAudioContext;
+                    if (_0x2f1e) {
+                        _0x1b3f = new _0x2f1e();
+                    }
+                }
+                if (_0x1b3f && _0x1b3f.state === _0x1c8b(21)) {
+                    _0x1b3f.resume();
+                }
+            }
+
+            function _0x2d1f(_0x5e3a) {
+                if (!_0x1b3f) return;
+                if (_0x5e3a === _0x1c8b(3)) {
+                    var _0x1a3b = _0x1b3f.createOscillator();
+                    var _0x4c2d = _0x1b3f.createGain();
+                    _0x1a3b.connect(_0x4c2d);
+                    _0x4c2d.connect(_0x1b3f.destination);
+                    _0x1a3b.type = _0x1c8b(22);
+                    _0x1a3b.frequency.setValueAtTime(800, _0x1b3f.currentTime);
+                    _0x1a3b.frequency.exponentialRampToValueAtTime(1200, _0x1b3f.currentTime + 0.05);
+                    _0x4c2d.gain.setValueAtTime(0.5, _0x1b3f.currentTime);
+                    _0x4c2d.gain.exponentialRampToValueAtTime(0.01, _0x1b3f.currentTime + 0.1);
+                    _0x1a3b.start();
+                    _0x1a3b.stop(_0x1b3f.currentTime + 0.1);
+                } else if (_0x5e3a === _0x1c8b(4)) {
+                    var _0x2b4c = _0x1b3f.createOscillator();
+                    var _0x3d1e = _0x1b3f.createGain();
+                    _0x2b4c.type = _0x1c8b(23);
+                    _0x2b4c.frequency.setValueAtTime(160, _0x1b3f.currentTime);
+                    _0x2b4c.frequency.exponentialRampToValueAtTime(30, _0x1b3f.currentTime + 0.3);
+                    _0x3d1e.gain.setValueAtTime(2.0, _0x1b3f.currentTime);
+                    _0x3d1e.gain.exponentialRampToValueAtTime(0.01, _0x1b3f.currentTime + 0.3);
+                    _0x2b4c.connect(_0x3d1e);
+                    _0x3d1e.connect(_0x1b3f.destination);
+                    _0x2b4c.start();
+                    _0x2b4c.stop(_0x1b3f.currentTime + 0.3);
+
+                    var _0x5a2d = _0x1b3f.createOscillator();
+                    var _0x1f3c = _0x1b3f.createGain();
+                    _0x5a2d.type = _0x1c8b(24);
+                    _0x5a2d.frequency.setValueAtTime(550, _0x1b3f.currentTime);
+                    _0x5a2d.frequency.exponentialRampToValueAtTime(80, _0x1b3f.currentTime + 0.18);
+                    _0x1f3c.gain.setValueAtTime(1.5, _0x1b3f.currentTime);
+                    _0x1f3c.gain.exponentialRampToValueAtTime(0.01, _0x1b3f.currentTime + 0.18);
+                    _0x5a2d.connect(_0x1f3c);
+                    _0x1f3c.connect(_0x1b3f.destination);
+                    _0x5a2d.start();
+                    _0x5a2d.stop(_0x1b3f.currentTime + 0.18);
+                }
+            }
+
+            function _0x4f1a() {
+                _0x5a1b = new THREE.Scene();
+                _0x5a1b.background = new THREE.Color(0x030B1E);
+                _0x5a1b.fog = new THREE.FogExp2(0x030B1E, 0.025);
+
+                _0x3c2d = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.1, 100);
+                _0x3c2d.position.set(0, 14, -18);
+
+                _0x1f4e = new THREE.WebGLRenderer({ antialias: true });
+                _0x1f4e.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+                _0x1f4e.setSize(window.innerWidth, window.innerHeight);
+                _0x1f4e.shadowMap.enabled = true;
+                _0x1f4e.shadowMap.type = THREE.PCFSoftShadowMap;
+                document.body.appendChild(_0x1f4e.domElement);
+
+                var _0x2e1d = new THREE.AmbientLight(0xffffff, 0.5);
+                _0x5a1b.add(_0x2e1d);
+
+                var _0x3b4c = new THREE.DirectionalLight(0xffffff, 1.0);
+                _0x3b4c.position.set(10, 18, 10);
+                _0x3b4c.castShadow = true;
+                _0x3b4c.shadow.mapSize.width = 1024;
+                _0x3b4c.shadow.mapSize.height = 1024;
+                _0x3b4c.shadow.camera.near = 0.5;
+                _0x3b4c.shadow.camera.far = 35;
+                _0x3b4c.shadow.camera.left = -10;
+                _0x3b4c.shadow.camera.right = 10;
+                _0x3b4c.shadow.camera.top = 10;
+                _0x3b4c.shadow.camera.bottom = -10;
+                _0x5a1b.add(_0x3b4c);
+
+                var _0x1d3f = new THREE.PointLight(0x88ffff, 0.7, 30);
+                _0x1d3f.position.set(-10, 8, -10);
+                _0x5a1b.add(_0x1d3f);
+
+                _0x2d3e = new THREE.OrbitControls(_0x3c2d, _0x1f4e.domElement);
+                _0x2d3e.enableDamping = true;
+                _0x2d3e.dampingFactor = 0.05;
+                _0x2d3e.maxPolarAngle = Math.PI / 2 - THREE.MathUtils.degToRad(30);
+                _0x2d3e.minDistance = 5;
+                _0x2d3e.maxDistance = 35;
+                _0x2d3e.target.set(0, 1.5, 0);
+
+                var _0x4a1e = new THREE.PlaneGeometry(40, 40);
+                var _0x5b3c = new THREE.MeshStandardMaterial({ color: 0x6B4E31, roughness: 0.9, metalness: 0.1 });
+                var _0x2c1d = new THREE.Mesh(_0x4a1e, _0x5b3c);
+                _0x2c1d.rotation.x = -Math.PI / 2;
+                _0x2c1d.receiveShadow = true;
+                _0x5a1b.add(_0x2c1d);
+
+                _0x1c3d();
+
+                window[_0x1c8b(19)]('\x72\x65\x73\x69\x7a\x65', _0x4d2a);
+                _0x1f4e.domElement[_0x1c8b(19)](_0x1c8b(9), _0x2b1c);
+                _0x1f4e.domElement[_0x1c8b(19)](_0x1c8b(10), _0x5e1d);
+
+                document[_0x1c8b(20)](_0x1c8b(5))[_0x1c8b(19)](_0x1c8b(3), _0x3b1f);
+                document[_0x1c8b(20)](_0x1c8b(6))[_0x1c8b(19)](_0x1c8b(3), _0x1e3b);
+                document[_0x1c8b(19)](_0x1c8b(7), _0x4f2c);
+
+                _0x3b1f();
+                _0x2a3d();
+            }
+
+            function _0x1c3d() {
+                _0x4e1a = new THREE.Group();
+                _0x4e1a.position.set(0, 0, -1.6);
+                _0x4e1a.scale.set(2.0, 2.0, 2.0);
+                _0x5a1b.add(_0x4e1a);
+
+                var _0x3d2c = new THREE.MeshPhysicalMaterial({ color: 0x2E7D32, roughness: 0.25, metalness: 0.1, clearcoat: 0.6, clearcoatRoughness: 0.2 });
+                var _0x1f2e = new THREE.MeshPhysicalMaterial({ color: 0xD32F2F, roughness: 0.3, metalness: 0.1, clearcoat: 0.2 });
+                var _0x4c1f = new THREE.MeshPhysicalMaterial({ color: 0xFFF8E7, roughness: 0.2, metalness: 0.0, clearcoat: 0.5 });
+                var _0x2b5a = new THREE.MeshPhysicalMaterial({ color: 0x111111, roughness: 0.2, metalness: 0.5, clearcoat: 0.8 });
+
+                var _0x5d1b = 2.8, _0x2a4c = 3.6, _0x1e4f = _0x5d1b / 2;
+                var _0x3c5a = new THREE.Shape();
+                _0x3c5a.moveTo(-_0x1e4f, 0);
+                _0x3c5a.lineTo(-_0x1e4f, _0x2a4c - _0x1e4f);
+                _0x3c5a.absarc(0, _0x2a4c - _0x1e4f, _0x1e4f, Math.PI, 0, true);
+                _0x3c5a.lineTo(_0x1e4f, 0);
+
+                var _0x4b3a = { depth: 0.6, bevelEnabled: true, bevelSegments: 8, steps: 2, bevelSize: 0.15, bevelThickness: 0.15, curveSegments: 64 };
+                var _0x1a5c = new THREE.ExtrudeGeometry(_0x3c5a, _0x4b3a);
+                _0x1a5c.computeVertexNormals();
+
+                _0x3a1c = new THREE.Group();
+                _0x4e1a.add(_0x3a1c);
+
+                var _0x5c1d = new THREE.Mesh(_0x1a5c, _0x3d2c);
+                _0x5c1d.rotation.x = Math.PI / 2;
+                _0x5c1d.position.y = 0.6;
+                _0x5c1d.castShadow = true;
+                _0x5c1d.receiveShadow = true;
+                _0x3a1c.add(_0x5c1d);
+
+                var _0x2f3a = new THREE.Shape();
+                var _0x4d1e = _0x1e4f - 0.3;
+                _0x2f3a.moveTo(-_0x4d1e, 0.2);
+                _0x2f3a.lineTo(-_0x4d1e, _0x2a4c - _0x1e4f);
+                _0x2f3a.absarc(0, _0x2a4c - _0x1e4f, _0x4d1e, Math.PI, 0, true);
+                _0x2f3a.lineTo(_0x4d1e, 0.2);
+                var _0x1c4b = new THREE.ExtrudeGeometry(_0x2f3a, { depth: 0.1, bevelEnabled: false, curveSegments: 64 });
+                _0x1c4b.computeVertexNormals();
+
+                var _0x3e2f = new THREE.Mesh(_0x1c4b, _0x1f2e);
+                _0x3e2f.rotation.x = Math.PI / 2;
+                _0x3e2f.position.y = 0.62;
+                _0x3a1c.add(_0x3e2f);
+
+                var _0x5b4a = new THREE.SphereGeometry(0.5, 64, 32);
+                var _0x2d5c = new THREE.Mesh(_0x5b4a, _0x1f2e);
+                _0x2d5c.scale.set(1.7, 0.75, 3.2);
+                _0x2d5c.position.set(0, 0.72, 1.25);
+                _0x2d5c.rotation.x = -Math.PI / 35;
+                _0x2d5c.castShadow = true;
+                _0x3a1c.add(_0x2d5c);
+
+                var _0x1f5d = new THREE.SphereGeometry(0.38, 64, 32);
+                var _0x3e1a = new THREE.SphereGeometry(0.12, 32, 32);
+                var _0x4a5b = [
+                    [-1.45, 0.19, 0.8, -Math.PI/6], [1.45, 0.19, 0.8, Math.PI/6],
+                    [-1.35, 0.19, -0.4, -Math.PI/4], [1.35, 0.19, -0.4, Math.PI/4]
+                ];
+
+                _0x4a5b.forEach(function(_0x1b2c) {
+                    var _0x2c3d = new THREE.Group();
+                    _0x2c3d.position.set(_0x1b2c[0], _0x1b2c[1], _0x1b2c[2]);
+                    _0x2c3d.rotation.y = _0x1b2c[3];
+
+                    var _0x4e2f = new THREE.Mesh(_0x1f5d, _0x3d2c);
+                    _0x4e2f.scale.set(1.6, 0.95, 1.3);
+                    _0x4e2f.castShadow = true;
+                    _0x2c3d.add(_0x4e2f);
+
+                    var _0x5d3c = _0x1b2c[0] < 0;
+                    var _0x3a2f = _0x5d3c ? [
+                        { dx: -0.56, dy: -0.17, dz: 0.23 }, { dx: -0.48, dy: -0.17, dz: 0.38 }, { dx: -0.52, dy: -0.17, dz: 0.08 }
+                    ] : [
+                        { dx: 0.56, dy: -0.17, dz: 0.23 }, { dx: 0.48, dy: -0.17, dz: 0.38 }, { dx: 0.52, dy: -0.17, dz: 0.08 }
+                    ];
+
+                    _0x3a2f.forEach(function(_0x1d4e) {
+                        var _0x2b1a = new THREE.Mesh(_0x3e1a, _0x3d2c);
+                        _0x2b1a.position.set(_0x1d4e.dx, _0x1d4e.dy, _0x1d4e.dz);
+                        _0x2b1a.scale.set(1.0, 0.7, 1.2);
+                        _0x2b1a.castShadow = true;
+                        _0x2c3d.add(_0x2b1a);
+                    });
+                    _0x3a1c.add(_0x2c3d);
+                });
+
+                var _0x4f3d = new THREE.SphereGeometry(1.35, 64, 48);
+                var _0x1a2e = new THREE.Mesh(_0x4f3d, _0x3d2c);
+                _0x1a2e.position.set(0, 0.38, -0.55);
+                _0x1a2e.scale.set(1.15, 0.72, 1.1);
+                _0x1a2e.castShadow = true;
+                _0x3a1c.add(_0x1a2e);
+
+                var _0x3b2d = 1.7248;
+                _0x2c4d = new THREE.Group();
+                var _0x5e4f = new THREE.CylinderGeometry(0.855, 0.1, _0x3b2d, 64);
+                var _0x2a1b = new THREE.Mesh(_0x5e4f, _0x3d2c);
+                _0x2a1b.rotation.x = Math.PI / 2;
+                _0x2a1b.position.set(0, 0, -_0x3b2d / 2);
+                _0x2a1b.castShadow = true;
+                _0x2c4d.add(_0x2a1b);
+
+                var _0x1d5a = new THREE.SphereGeometry(0.1, 32, 32);
+                var _0x4c3e = new THREE.Mesh(_0x1d5a, _0x3d2c);
+                _0x4c3e.position.set(0, 0, -_0x3b2d);
+                _0x4c3e.castShadow = true;
+                _0x2c4d.add(_0x4c3e);
+
+                _0x2c4d.position.set(0, 0.32, -1.2);
+                _0x2c4d.rotation.x = 0.21;
+                _0x2c4d.scale.set(1.296, 1.0, 1.0);
+                _0x3a1c.add(_0x2c4d);
+
+                _0x5f2b = new THREE.Group();
+                _0x5f2b.position.set(0, 0.6, 0);
+                _0x4e1a.add(_0x5f2b);
+
+                var _0x3d4f = new THREE.ExtrudeGeometry(_0x3c5a, { depth: 0.8, bevelEnabled: true, bevelSegments: 8, steps: 2, bevelSize: 0.15, bevelThickness: 0.2, curveSegments: 64 });
+                _0x3d4f.computeVertexNormals();
+
+                var _0x1e5a = new THREE.Mesh(_0x3d4f, _0x3d2c);
+                _0x1e5a.rotation.x = Math.PI / 2;
+                _0x1e5a.position.y = 0.8;
+                _0x1e5a.castShadow = true;
+                _0x1e5a.receiveShadow = true;
+                _0x5f2b.add(_0x1e5a);
+
+                var _0x2c2e = 0.8;
+                var _0x4b1d = new THREE.SphereGeometry(0.35, 64, 32);
+                var _0x3f5c = new THREE.Mesh(_0x4b1d, _0x3d2c);
+                _0x3f5c.scale.set(1.1, 0.66, 1.1);
+                _0x3f5c.position.set(-0.41, _0x2c2e, 3.27);
+                var _0x5a3e = _0x3f5c.clone();
+                _0x5a3e.position.set(0.41, _0x2c2e, 3.27);
+
+                var _0x1b4f = new THREE.SphereGeometry(0.12, 32, 32);
+                var _0x2d2a = new THREE.Mesh(_0x1b4f, _0x2b5a);
+                _0x2d2a.position.set(-0.41, _0x2c2e + 0.13, 3.32);
+                var _0x4e3c = _0x2d2a.clone();
+                _0x4e3c.position.set(0.41, _0x2c2e + 0.13, 3.32);
+
+                var _0x3c1b = new THREE.SphereGeometry(0.4, 64, 64);
+                var _0x5d2f = new THREE.Mesh(_0x3c1b, _0x4c1f);
+                _0x5d2f.position.set(-0.7, _0x2c2e + 0.2, 1.8);
+                var _0x1a4d = _0x5d2f.clone();
+                _0x1a4d.position.set(0.7, _0x2c2e + 0.2, 1.8);
+
+                var _0x2e3c = new THREE.SphereGeometry(0.15, 32, 32);
+                var _0x4f5b = new THREE.Mesh(_0x2e3c, _0x2b5a);
+                _0x4f5b.scale.set(1.0, 1.0, 0.45);
+                _0x4f5b.position.set(-0.7, _0x2c2e + 0.28, 2.15);
+                var _0x3b5d = new THREE.Mesh(_0x2e3c, _0x2b5a);
+                _0x3b5d.scale.set(1.0, 1.0, 0.45);
+                _0x3b5d.position.set(0.7, _0x2c2e + 0.28, 2.15);
+
+                var _0x1c5e = new THREE.SphereGeometry(0.48, 64, 64);
+                var _0x2f2b = new THREE.Mesh(_0x1c5e, _0x3d2c);
+                _0x2f2b.position.set(-0.7, _0x2c2e + 0.26, 1.58);
+                _0x2f2b.rotation.x = -Math.PI / 8;
+                _0x2f2b.castShadow = true;
+
+                var _0x5a4c = new THREE.Mesh(_0x1c5e, _0x3d2c);
+                _0x5a4c.position.set(0.7, _0x2c2e + 0.26, 1.58);
+                _0x5a4c.rotation.x = -Math.PI / 8;
+                _0x5a4c.rotation.z = Math.PI / 8;
+                _0x5a4c.castShadow = true;
+
+                _0x5f2b.add(_0x3f5c); _0x5f2b.add(_0x5a3e);
+                _0x5f2b.add(_0x2d2a); _0x5f2b.add(_0x4e3c);
+                _0x5f2b.add(_0x5d2f); _0x5f2b.add(_0x1a4d);
+                _0x5f2b.add(_0x4f5b); _0x5f2b.add(_0x3b5d);
+                _0x5f2b.add(_0x2f2b); _0x5f2b.add(_0x5a4c);
+
+                var _0x3e4a = new THREE.SphereGeometry(0.12, 32, 32);
+                for (var _0x1f1b = 0; _0x1f1b < _0x5b1a; _0x1f1b++) {
+                    var _0x2d4c = _0x2a4c - _0x1e4f;
+                    var _0x4b2e = _0x1f1b / (_0x5b1a - 1);
+                    var _0x5c2a = Math.PI - (_0x4b2e * Math.PI);
+                    var _0x1a3d = Math.cos(_0x5c2a) * 1.15;
+                    var _0x3f2e = _0x2d4c + Math.sin(_0x5c2a) * 1.15;
+
+                    var _0x2e4b = new THREE.Mesh(_0x3e4a, _0x4c1f);
+                    _0x2e4b.scale.y = 2.8;
+                    _0x2e4b.position.set(_0x1a3d, -0.12, _0x3f2e);
+                    _0x2e4b.rotation.x = Math.PI;
+                    _0x2e4b.rotation.z = Math.cos(_0x5c2a) * 0.2;
+                    _0x2e4b.rotation.x += Math.sin(_0x5c2a) * 0.1;
+                    _0x5f2b.add(_0x2e4b);
+                }
+
+                var _0x4d3b = new THREE.SphereGeometry(0.14, 32, 32);
+                for (var _0x1f1b = 0; _0x1f1b < _0x5b1a; _0x1f1b++) {
+                    var _0x2d4c = _0x2a4c - _0x1e4f;
+                    var _0x4b2e = _0x1f1b / (_0x5b1a - 1);
+                    var _0x5c2a = Math.PI - (_0x4b2e * Math.PI);
+                    var _0x1a3d = Math.cos(_0x5c2a) * 1.15;
+                    var _0x3f2e = _0x2d4c + Math.sin(_0x5c2a) * 1.15;
+
+                    var _0x5b2c = new THREE.Mesh(_0x4d3b, _0x4c1f);
+                    _0x5b2c.scale.y = 2.42;
+                    var _0x2c1e = 0.75;
+                    _0x5b2c.position.set(_0x1a3d, _0x2c1e, _0x3f2e);
+                    _0x5b2c.rotation.z = -Math.cos(_0x5c2a) * 0.15;
+                    _0x5b2c.rotation.x = -Math.sin(_0x5c2a) * 0.1;
+                    _0x5b2c.castShadow = true;
+                    _0x5b2c.userData = {
+                        index: _0x1f1b,
+                        originalY: _0x2c1e,
+                        pressedY: _0x2c1e - 0.32,
+                        isPressed: false
+                    };
+
+                    _0x3a1c.add(_0x5b2c);
+                    _0x2f4b.push({ mesh: _0x5b2c });
+                }
+            }
+
+            function _0x3b1f() {
+                _0x3a4b();
+                _0x1a8c = false;
+                document[_0x1c8b(20)](_0x1c8b(11)).classList.remove(_0x1c8b(12));
+
+                _0x4b7e = _0x1d2e;
+                _0x3e9f = Math.floor(Math.random() * _0x5b1a);
+
+                _0x2f4b.forEach(function(_0x2e1a) {
+                    _0x2e1a.mesh.position.y = _0x2e1a.mesh.userData.originalY;
+                    _0x2e1a.mesh.userData.isPressed = false;
+                });
+
+                if (_0x2c4d) _0x2c4d.rotation.y = 0;
+            }
+
+            function _0x2b1c(_0x4a3f) {
+                _0x3a4b();
+                _0x1e2f = false;
+                _0x4d5e.x = _0x4a3f.clientX;
+                _0x4d5e.y = _0x4a3f.clientY;
+            }
+
+            function _0x5e1d(_0x1d2f) {
+                var _0x3c4a = Math.abs(_0x1d2f.clientX - _0x4d5e.x);
+                var _0x5f1e = Math.abs(_0x1d2f.clientY - _0x4d5e.y);
+
+                if (_0x3c4a > 15 || _0x5f1e > 15) {
+                    _0x1e2f = true;
+                    return;
+                }
+
+                if (_0x1a8c) return;
+
+                _0x2b3c.x = (_0x1d2f.clientX / window.innerWidth) * 2 - 1;
+                _0x2b3c.y = -(_0x1d2f.clientY / window.innerHeight) * 2 + 1;
+
+                _0x3f1a.setFromCamera(_0x2b3c, _0x3c2d);
+
+                var _0x4e2d = _0x3f1a.intersectObjects(_0x2f4b.map(function(_0x1a2c) { return _0x1a2c.mesh; }));
+
+                if (_0x4e2d.length > 0) {
+                    var _0x2b3a = _0x4e2d[0].object;
+                    if (!_0x2b3a.userData.isPressed) {
+                        _0x2b3a.userData.isPressed = true;
+                        _0x2b3a.position.y = _0x2b3a.userData.pressedY;
+
+                        var _0x5c4f = _0x2b3a.userData.index;
+
+                        if (_0x5c4f === _0x3e9f) {
+                            _0x2d1f(_0x1c8b(4));
+                            _0x4b7e = _0x5c3d;
+                            _0x1a8c = true;
+
+                            _0x1d4a();
+
+                            setTimeout(function() {
+                                document[_0x1c8b(20)](_0x1c8b(11)).classList.add(_0x1c8b(12));
+                            }, 500);
+                        } else {
+                            _0x2d1f(_0x1c8b(3));
+                        }
+                    }
+                }
+            }
+
+            function _0x1d4a() {
+                var _0x3a1b = _0x3c2d.position.x;
+                var _0x2c5e = _0x3c2d.position.y;
+                var _0x1f3a = _0x3c2d.position.z;
+                var _0x5e2b = 0;
+                var _0x4c1d = 15;
+
+                function _0x2a4e() {
+                    if (_0x5e2b < _0x4c1d) {
+                        _0x3c2d.position.x = _0x3a1b + (Math.random() - 0.5) * 1.5;
+                        _0x3c2d.position.y = _0x2c5e + (Math.random() - 0.5) * 1.5;
+                        _0x3c2d.position.z = _0x1f3a + (Math.random() - 0.5) * 0.8;
+                        _0x5e2b++;
+                        requestAnimationFrame(_0x2a4e);
+                    } else {
+                        _0x3c2d.position.x = _0x3a1b;
+                        _0x3c2d.position.y = _0x2c5e;
+                        _0x3c2d.position.z = _0x1f3a;
+                    }
+                }
+                _0x2a4e();
+
+                document.body.classList.add(_0x1c8b(17));
+                setTimeout(function() {
+                    document.body.classList.remove(_0x1c8b(17));
+                }, 300);
+
+                if (navigator.vibrate) navigator.vibrate([100, 50, 100]);
+            }
+
+            function _0x1e3b() {
+                _0x3a4b();
+                if (!document.fullscreenElement) {
+                    if (document.documentElement.requestFullscreen) {
+                        document.documentElement.requestFullscreen().catch(function(_0x3e1f) {});
+                    }
+                } else {
+                    if (document.exitFullscreen) {
+                        document.exitFullscreen();
+                    }
+                }
+            }
+
+            function _0x4f2c() {
+                var _0x2b2e = document.fullscreenElement;
+                document[_0x1c8b(20)](_0x1c8b(13)).style.display = _0x2b2e ? _0x1c8b(15) : _0x1c8b(16);
+                document[_0x1c8b(20)](_0x1c8b(14)).style.display = _0x2b2e ? _0x1c8b(16) : _0x1c8b(15);
+            }
+
+            function _0x4d2a() {
+                _0x3c2d.aspect = window.innerWidth / window.innerHeight;
+                _0x3c2d.updateProjectionMatrix();
+                _0x1f4e.setSize(window.innerWidth, window.innerHeight);
+            }
+
+            function _0x2a3d() {
+                requestAnimationFrame(_0x2a3d);
+
+                var _0x5c1b = _0x4b7e;
+                if (!_0x1a8c) {
+                    var _0x3e2c = performance.now() * 0.001;
+                    var _0x1f4b = 2 * Math.PI;
+                    var _0x4d1c = Math.sin(_0x3e2c * _0x1f4b) * 0.087;
+                    _0x5c1b += _0x4d1c;
+
+                    if (_0x2c4d) {
+                        var _0x2a5d = (2 * Math.PI) / 2;
+                        var _0x3f4e = Math.sin(_0x3e2c * _0x2a5d) * 0.174;
+                        _0x2c4d.rotation.y = _0x3f4e;
+                    }
+                }
+
+                var _0x1b5c = _0x1a8c ? 0.7 : 0.2;
+                _0x2e8f += (_0x5c1b - _0x2e8f) * _0x1b5c;
+                _0x5f2b.rotation.x = _0x2e8f;
+
+                _0x2d3e.update();
+                _0x1f4e.render(_0x5a1b, _0x3c2d);
+            }
+
+            window.onload = _0x4f1a;
+        })();
+    </script>
+</body>
+</html>
+<!-- Copyright (c) Hyeonji-Cho. All rights reserved. Any unauthorized modification, redistribution, or copying, for commercial or non-commercial purposes, is strictly prohibited. -->
